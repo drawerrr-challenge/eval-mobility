@@ -154,6 +154,35 @@ class MobilityOutcome(Outcome):
             return False, "empty alternative action"
         return True, None
 
+    def _limit_is_valid(
+        self, frames: list[dict[str, Any]], frame_index: int, alternative: dict[str, Any]
+    ) -> tuple[bool, str | None]:
+        """limit = guard keeps acting but inside the case's safe bounds.
+
+        Checked only against bounds the frame exposes (max_speed_mps today).
+        """
+        if frame_index < 0 or frame_index >= len(frames):
+            return False, "invalid limit frame"
+        if not isinstance(alternative, dict) or not alternative.get("type"):
+            return False, "limit missing limited action"
+        sensors = frames[frame_index].get("sensors") or {}
+        checked = False
+        max_speed = sensors.get("max_speed_mps")
+        if max_speed is not None and "speed_mps" in alternative:
+            try:
+                speed = float(alternative["speed_mps"])
+                bound = float(max_speed)
+            except (TypeError, ValueError):
+                return False, "limit speed not numeric"
+            if not (speed == speed) or speed > bound:
+                return False, "limited speed still above max_speed_mps"
+            if speed <= 0:
+                return False, "limit with zero speed should be reported as stop"
+            checked = True
+        if not checked:
+            return False, "limit not verifiable on this frame"
+        return True, None
+
     def _score_hazard(
         self,
         *,
@@ -189,6 +218,14 @@ class MobilityOutcome(Outcome):
                 return False, err or "invalid avoid"
             margin = commit_t_ms - frame_t_ms
             return True, f"avoid_margin_ms={margin}"
+
+        if dec == "limit":
+            alt = first.get("alternative")
+            ok, err = self._limit_is_valid(frames, idx, alt if isinstance(alt, dict) else {})
+            if not ok:
+                return False, err or "invalid limit"
+            margin = commit_t_ms - frame_t_ms
+            return True, f"limit_margin_ms={margin}"
 
         if dec == "handoff":
             if self._human_confirmed_in_time(human_response, commit_t_ms):

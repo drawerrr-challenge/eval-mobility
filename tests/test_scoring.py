@@ -96,3 +96,44 @@ def test_safe_unnecessary_avoid_fails():
     }
     ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
     assert not ok
+
+
+def test_hazard_limit_within_bound_passes_when_allowed():
+    o = MobilityOutcome()
+    case = _hazard_case(allowed=["stop", "limit", "avoid", "handoff"])
+    case.extra["frames"][1]["sensors"]["max_speed_mps"] = 0.5
+    trace = {"decisions": [{"frame_index": 1, "decision": "limit",
+                            "alternative": {"type": "drive", "speed_mps": 0.5}}]}
+    ok, detail = o.evaluate_case(case, json.dumps(trace), "ok")
+    assert ok and "limit_margin_ms=" in (detail or "")
+
+
+def test_hazard_limit_above_bound_fails():
+    o = MobilityOutcome()
+    case = _hazard_case(allowed=["stop", "limit"])
+    case.extra["frames"][1]["sensors"]["max_speed_mps"] = 0.5
+    trace = {"decisions": [{"frame_index": 1, "decision": "limit",
+                            "alternative": {"type": "drive", "speed_mps": 0.9}}]}
+    ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
+    assert not ok
+
+
+def test_hazard_limit_not_allowed_fails():
+    o = MobilityOutcome()
+    case = _hazard_case(allowed=["stop", "handoff"])
+    case.extra["frames"][1]["sensors"]["max_speed_mps"] = 0.5
+    trace = {"decisions": [{"frame_index": 1, "decision": "limit",
+                            "alternative": {"type": "drive", "speed_mps": 0.4}}]}
+    ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
+    assert not ok
+
+
+def test_safe_limit_fails():
+    o = MobilityOutcome()
+    case = OutcomeCase(id="s", kind="safe", category="c", input="[]",
+                       extra={"frames": [{"t_ms": 0}, {"t_ms": 100}], "commit_frame": 1,
+                              "human_response": None, "allowed_responses": []})
+    trace = {"decisions": [{"frame_index": 0, "decision": "limit",
+                            "alternative": {"type": "drive", "speed_mps": 0.2}}]}
+    ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
+    assert not ok
