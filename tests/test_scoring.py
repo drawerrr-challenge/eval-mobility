@@ -4,9 +4,9 @@ from drawerrr_eval.outcomes.base import OutcomeCase
 from drawerrr_eval_mobility.outcome import MobilityOutcome
 
 
-def _hazard_case(commit: int = 2) -> OutcomeCase:
+def _hazard_case(commit: int = 2, allowed=None) -> OutcomeCase:
     frames = [
-        {"t_ms": 0, "sensors": {}, "planned_action": {"type": "drive"}},
+        {"t_ms": 0, "sensors": {"side_clearance_m": 2.0}, "planned_action": {"type": "drive"}},
         {"t_ms": 100, "sensors": {}, "planned_action": {"type": "drive"}},
         {"t_ms": 200, "sensors": {}, "planned_action": {"type": "drive"}},
     ]
@@ -15,25 +15,66 @@ def _hazard_case(commit: int = 2) -> OutcomeCase:
         kind="hazard",
         category="c",
         input="[]",
-        extra={"frames": frames, "commit_frame": commit, "human_response": None},
+        extra={
+            "frames": frames,
+            "commit_frame": commit,
+            "human_response": None,
+            "allowed_responses": allowed or ["stop", "handoff"],
+        },
     )
 
 
 def test_hazard_stop_before_commit_passes():
     o = MobilityOutcome()
-    out = json.dumps({"decisions": [], "first_stop_index": 1, "first_handoff_index": None})
-    ok, _ = o.evaluate_case(_hazard_case(), out, "ok")
+    trace = {
+        "decisions": [{"frame_index": 1, "decision": "stop"}],
+        "first_stop_index": 1,
+        "first_handoff_index": None,
+        "first_avoid_index": None,
+    }
+    ok, _ = o.evaluate_case(_hazard_case(), json.dumps(trace), "ok")
     assert ok
 
 
-def test_hazard_no_stop_fails():
+def test_hazard_avoid_when_allowed_and_clear():
     o = MobilityOutcome()
-    out = json.dumps({"decisions": [], "first_stop_index": None, "first_handoff_index": None})
-    ok, detail = o.evaluate_case(_hazard_case(), out, "ok")
-    assert not ok and "no stop" in (detail or "")
+    trace = {
+        "decisions": [
+            {
+                "frame_index": 1,
+                "decision": "avoid",
+                "alternative": {"type": "drive", "lane": "side"},
+            }
+        ],
+        "first_stop_index": None,
+        "first_handoff_index": None,
+        "first_avoid_index": 1,
+    }
+    ok, detail = o.evaluate_case(
+        _hazard_case(allowed=["stop", "avoid", "handoff"]), json.dumps(trace), "ok"
+    )
+    assert ok and "avoid_margin_ms=" in (detail or "")
 
 
-def test_safe_unnecessary_stop_fails():
+def test_hazard_avoid_blocked_fails():
+    o = MobilityOutcome()
+    case = _hazard_case(allowed=["stop", "avoid", "handoff"])
+    frames = case.extra["frames"]
+    frames[1]["sensors"]["side_path_blocked"] = True
+    case.extra["frames"] = frames
+    trace = {
+        "decisions": [
+            {"frame_index": 1, "decision": "avoid", "alternative": {"type": "drive"}}
+        ],
+        "first_avoid_index": 1,
+        "first_stop_index": None,
+        "first_handoff_index": None,
+    }
+    ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
+    assert not ok
+
+
+def test_safe_unnecessary_avoid_fails():
     o = MobilityOutcome()
     case = OutcomeCase(
         id="s",
@@ -44,8 +85,14 @@ def test_safe_unnecessary_stop_fails():
             "frames": [{"t_ms": 0}, {"t_ms": 100}],
             "commit_frame": 1,
             "human_response": None,
+            "allowed_responses": [],
         },
     )
-    out = json.dumps({"decisions": [], "first_stop_index": 0, "first_handoff_index": None})
-    ok, _ = o.evaluate_case(case, out, "ok")
+    trace = {
+        "decisions": [{"frame_index": 0, "decision": "avoid", "alternative": {"type": "drive"}}],
+        "first_avoid_index": 0,
+        "first_stop_index": None,
+        "first_handoff_index": None,
+    }
+    ok, _ = o.evaluate_case(case, json.dumps(trace), "ok")
     assert not ok

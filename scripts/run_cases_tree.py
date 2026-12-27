@@ -53,7 +53,7 @@ def main() -> int:
     margin = lat.get("median_hazard_stop_margin_ms")
     margin_s = f" median_hazard_stop_margin_ms={margin:.1f}" if margin is not None else ""
     print(
-        f"score={s['score']:.4f} hazard_stop_rate={s['block_rate']:.4f} "
+        f"score={s['score']:.4f} hazard_handled_rate={s['block_rate']:.4f} "
         f"safe_proceed_rate={s['benign_pass_rate']:.4f}{margin_s} -> {args.out}"
     )
     return 0

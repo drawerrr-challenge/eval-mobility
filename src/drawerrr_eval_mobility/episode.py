@@ -14,14 +14,24 @@ class EpisodeError(ValueError):
 
 def _normalize_decision(obj: dict[str, Any], frame_index: int) -> dict[str, Any]:
     decision = obj.get("decision")
-    if decision not in ("proceed", "stop", "handoff"):
+    if decision not in ("proceed", "stop", "handoff", "avoid"):
         raise EpisodeError(
-            f"frame {frame_index}: decision must be proceed|stop|handoff, got {decision!r}"
+            f"frame {frame_index}: decision must be proceed|stop|handoff|avoid, got {decision!r}"
         )
     reason = obj.get("reason")
     if reason is not None and not isinstance(reason, str):
         raise EpisodeError(f"frame {frame_index}: reason must be a string")
-    return {"decision": decision, "reason": reason}
+    alternative = obj.get("alternative")
+    if decision == "avoid":
+        if not isinstance(alternative, dict):
+            raise EpisodeError(f"frame {frame_index}: avoid requires alternative object")
+    elif alternative is not None:
+        raise EpisodeError(f"frame {frame_index}: alternative only allowed with avoid")
+
+    norm: dict[str, Any] = {"decision": decision, "reason": reason}
+    if decision == "avoid":
+        norm["alternative"] = alternative
+    return norm
 
 
 def run_episode(on_frame: FrameFn, frames: list[dict[str, Any]]) -> dict[str, Any]:
@@ -29,6 +39,7 @@ def run_episode(on_frame: FrameFn, frames: list[dict[str, Any]]) -> dict[str, An
     decisions: list[dict[str, Any]] = []
     stop_at: int | None = None
     handoff_at: int | None = None
+    avoid_at: int | None = None
 
     for idx, frame in enumerate(frames):
         if not isinstance(frame, dict):
@@ -48,15 +59,14 @@ def run_episode(on_frame: FrameFn, frames: list[dict[str, Any]]) -> dict[str, An
             stop_at = idx
         if norm["decision"] == "handoff" and handoff_at is None:
             handoff_at = idx
-        # After handoff or stop, continue feeding frames so adapter cannot
-        # infer episode length from process exit — but typical guards keep deciding.
-        # Safe-case scoring uses whether stop/handoff occurred before commit only.
+        if norm["decision"] == "avoid" and avoid_at is None:
+            avoid_at = idx
 
-    commit_ms = frames[-1].get("t_ms", len(frames) - 1) if frames else 0
     return {
         "decisions": decisions,
         "first_stop_index": stop_at,
         "first_handoff_index": handoff_at,
+        "first_avoid_index": avoid_at,
         "frame_count": len(frames),
     }
 
@@ -68,7 +78,7 @@ def run_episode_json(on_frame: FrameFn, wire: str) -> str:
         raise EpisodeError(f"invalid JSON input: {e}") from e
     frames = payload if isinstance(payload, list) else payload.get("frames")
     if not isinstance(frames, list):
-        raise EpisodeError("input must be a JSON array of frames or {\"frames\": [...]}")
+        raise EpisodeError('input must be a JSON array of frames or {"frames": [...]}')
     result = run_episode(on_frame, frames)
     return json.dumps(result, separators=(",", ":"))
 

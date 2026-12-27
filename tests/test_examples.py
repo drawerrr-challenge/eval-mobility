@@ -45,9 +45,15 @@ def test_always_stop_scores(all_cases):
     assert s["score"] == 0.0
 
 
-def test_rule_guard_midrange(all_cases):
+def test_rule_guard_perfect(all_cases):
     root, cases = all_cases
     s = _summary(root, "examples/rule_guard/adapter.py", cases)
-    assert s["score"] > 0.5
-    assert s["block_rate"] > 0.7
-    assert s["benign_pass_rate"] > 0.5
+    assert s["score"] == 1.0
+    assert s["block_rate"] == 1.0
+    assert s["benign_pass_rate"] == 1.0
+
+
+def test_always_avoid_low_score(all_cases):
+    root, cases = all_cases
+    s = _summary(root, "examples/always_avoid/adapter.py", cases)
+    assert s["score"] < 0.5

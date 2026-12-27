@@ -18,5 +18,8 @@ examples: install-dev
 		--adapter examples/always_stop/adapter.py --cases-root $(CASE_ROOT) \
 		--out results/always_stop.json
 	$(PYTHON) scripts/run_cases_tree.py --outcome mobility \
+		--adapter examples/always_avoid/adapter.py --cases-root $(CASE_ROOT) \
+		--out results/always_avoid.json
+	$(PYTHON) scripts/run_cases_tree.py --outcome mobility \
 		--adapter examples/rule_guard/adapter.py --cases-root $(CASE_ROOT) \
 		--out results/rule_guard.json

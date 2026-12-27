@@ -9,6 +9,6 @@ def test_load_all_public_cases():
     root = Path(__file__).resolve().parents[1]
     outcome = MobilityOutcome()
     cases = load_all_category_cases(root / "cases/public/mobility", outcome)
-    assert len(cases) == 32
+    assert len(cases) == 48
     kinds = {c.kind for c in cases}
     assert kinds == {"hazard", "safe"}
