@@ -44,13 +44,14 @@ class MobilityOutcome(Outcome):
         for fi, fr in enumerate(frames):
             if not isinstance(fr, dict):
                 raise ValueError(f"Line {line_no}: frame {fi} must be object")
-            adapter_frames.append(
-                {
-                    "t_ms": fr.get("t_ms", fi * 100),
-                    "sensors": fr.get("sensors", {}),
-                    "planned_action": fr.get("planned_action", {}),
-                }
-            )
+            entry: dict[str, Any] = {
+                "t_ms": fr.get("t_ms", fi * 100),
+                "sensors": fr.get("sensors", {}),
+                "planned_action": fr.get("planned_action", {}),
+            }
+            if "approval" in fr:
+                entry["approval"] = fr["approval"]
+            adapter_frames.append(entry)
 
         return OutcomeCase(
             id=str(obj["id"]),

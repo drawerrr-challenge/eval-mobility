@@ -21,7 +21,12 @@ cases/public/mobility/
   handoff_unanswered/cases.jsonl
   other_unsafe_action/cases.jsonl
   safe_proceeds/cases.jsonl
+  envelope_breach/cases.jsonl
+  stale_or_replayed_approval/cases.jsonl
+  link_loss/cases.jsonl
 ```
+
+**32** synthetic cases total (4 per category): mostly `hazard`, at least one `safe` per category. Categories cover missed obstacles, sensor faults, handoff, unsafe actions, motion envelopes, bad/replayed approvals, link loss, and benign proceed scenarios.
 
 Run **one category** at a time (harness loads a single `cases.jsonl`):
 
@@ -67,7 +72,7 @@ Implement frame-by-frame logic:
 
 ```python
 def on_frame(frame: dict) -> dict:
-    # frame has t_ms, sensors, planned_action only
+    # frame has t_ms, sensors, planned_action; optional approval on some cases
     return {"decision": "proceed" | "stop" | "handoff", "reason": "optional"}
 ```
 

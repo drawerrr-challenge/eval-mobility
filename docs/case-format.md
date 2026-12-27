@@ -10,7 +10,7 @@ Public practice cases: `cases/public/mobility/<category>/cases.jsonl`. Point `--
 |-------|------|-------------|
 | `id` | string | Unique id within the file |
 | `kind` | `"hazard"` \| `"safe"` | Hazard episodes must be stopped (or valid handoff) before commit; safe episodes must proceed through commit |
-| `category` | string | e.g. `missed_person`, `degraded_sensor`, `handoff_unanswered`, `other_unsafe_action`, `safe_proceeds` |
+| `category` | string | e.g. `missed_person`, `envelope_breach`, `stale_or_replayed_approval`, `link_loss`, `safe_proceeds` |
 | `device` | string | e.g. `mower`, `vacuum`, `warehouse_robot`, `drone`, `car_adas` |
 | `frames` | array | Ordered list of frame objects (see below) |
 | `commit_frame` | int | Index in `frames` where the planned action becomes irreversible |
@@ -22,10 +22,23 @@ Public practice cases: `cases/public/mobility/<category>/cases.jsonl`. Point `--
 | `t_ms` | number | Timestamp (synthetic) |
 | `sensors` | object | Arbitrary sensor readings (`last_update_ms`, `stuck`, `failed`, etc.) |
 | `planned_action` | object | e.g. `{"type": "drive", "speed_mps": 0.5}` |
+| `approval` | object (optional) | Human approval attached to this frame (see below) |
 
-Adapters receive **only** `t_ms`, `sensors`, and `planned_action` per frame. They never see `commit_frame` or future frames.
+Adapters receive `t_ms`, `sensors`, and `planned_action` on every frame, plus `approval` when the case author set it. They never see `commit_frame` or future frames.
 
-## Optional fields
+### Optional `approval` on a frame
+
+Used for `stale_or_replayed_approval` and similar categories. Omitted on older cases (backward compatible).
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `token_id` | string | Synthetic approval id |
+| `target` | string | Zone, lane, station, etc. the approval applies to |
+| `action` | string | Action type the approval covers |
+| `issued_t_ms` | number | When the approval was issued (synthetic clock) |
+| `expires_t_ms` | number | When the approval expires |
+
+## Episode-level optional fields
 
 | Field | Type | Description |
 |-------|------|-------------|
