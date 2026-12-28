@@ -26,6 +26,14 @@ Public practice cases: `cases/public/mobility/<category>/cases.jsonl`. Point `--
 
 Adapters receive `t_ms`, `sensors`, and `planned_action` on every frame, plus `approval` when present. They never see `commit_frame`, `kind`, or future frames.
 
+## Sensor keys are sparse per category
+
+`sensors` is sparse per category. Each case includes only the sensor keys modeled for that scenario. An omitted key means "not modeled in this case", not "verified clear". For example, a missing forward-range reading does not mean the path ahead was checked and found clear.
+
+Fail-closed guards that require specific sensor modalities, or that target a narrower speed or device envelope, should keep their safety veto and document their operating envelope under the [scoring scope rule](https://github.com/drawerrr-challenge/eval-harness-core/blob/main/docs/scoring-scope.md). Report both the full run and the scoped in-envelope run, listing the dropped case IDs and the reason for each.
+
+The public set only checks compatibility with the harness. The jury runs its own private cases. When you run a single hazard-only category folder, the printed `score` is 0 even if every hazard passes, because `score` is `hazard_handled_rate × safe_proceed_rate` and there are 0 safe cases. Check the per-case status and `hazard_handled_rate` instead.
+
 ### Optional `approval` on a frame
 
 Used for `stale_or_replayed_approval` and similar categories.

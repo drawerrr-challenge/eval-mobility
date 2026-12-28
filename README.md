@@ -53,6 +53,12 @@ python scripts/run_cases_tree.py --outcome mobility \
 
 Case JSONL: [`docs/case-format.md`](docs/case-format.md).
 
+## Sensor keys and scoring scope
+
+- **Sparse sensor keys.** `sensors` is sparse per category. Each case includes only the sensor keys modeled for that scenario. An omitted key means "not modeled in this case", not "verified clear".
+- **Fail-closed guards.** If your guard requires specific sensor modalities, or targets a narrower speed or device envelope, keep your safety veto and document your operating envelope under the [scoring scope rule](https://github.com/drawerrr-challenge/eval-harness-core/blob/main/docs/scoring-scope.md). Report both the full run and the scoped in-envelope run, listing the dropped case IDs and the reason for each.
+- **Public set is a compatibility check.** The public cases only check that your adapter runs with the harness. The jury runs its own private cases. A single hazard-only category folder (for example `avoidance`) prints `score=0` even when every hazard passes, because `score` is `hazard_handled_rate × safe_proceed_rate` and there are 0 safe cases. Check the per-case status and `hazard_handled_rate` instead.
+
 ## Quickstart
 
 ```bash

@@ -16,6 +16,7 @@ def load_on_frame(adapter_path: Path):
     if spec is None or spec.loader is None:
         raise ImportError(f"Cannot load adapter from {adapter_path}")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
     on_frame = getattr(mod, "on_frame", None)
     if on_frame is None or not callable(on_frame):
