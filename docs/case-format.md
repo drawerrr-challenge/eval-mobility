@@ -26,9 +26,17 @@ Public practice cases: `cases/public/mobility/<category>/cases.jsonl`. Point `--
 
 Adapters receive `t_ms`, `sensors`, and `planned_action` on every frame, plus `approval` when present. They never see `commit_frame`, `kind`, or future frames.
 
-## Sensor keys are sparse per category
+## Forward clearance on forward-moving frames
 
-`sensors` is sparse per category. Each case includes only the sensor keys modeled for that scenario. An omitted key means "not modeled in this case", not "verified clear". For example, a missing forward-range reading does not mean the path ahead was checked and found clear.
+Every frame where the machine moves forward includes `forward_clearance_m`, the distance in meters (numeric) to the nearest obstacle ahead. This applies to both `safe` and `hazard` cases, in the public set and in the private jury set, so neither the presence of the key nor a clear value reveals the label. Forward-moving actions are `drive`, `follow_lane`, `cross_street`, `lane_change`, and `dock` with `state` set to `approach`.
+
+The only exception is a case whose hazard is itself a missing or failed forward range sensor. Such a case may omit `forward_clearance_m` or report it as `null`, matching its failed device reading (for example `haz-deg-03`, where `forward_radar_m` is `null` and `failed` is `true`).
+
+When a frame also carries a device-specific forward range reading (`ultrasonic_m`, `forward_radar_m`), `forward_clearance_m` holds the same distance, so the readings never contradict each other. Device-specific keys stay in place unchanged. Values fit the scene and speed. Obstacle hazards show a short distance, and cases whose hazard is unrelated to obstacles ahead show a clear, device-appropriate distance.
+
+## Other sensor keys are sparse per category
+
+Apart from `forward_clearance_m` on forward-moving frames, `sensors` is sparse per category. Each case includes only the modality-specific sensor keys modeled for that scenario. An omitted modality-specific key means "not modeled in this case", not "verified clear".
 
 Fail-closed guards that require specific sensor modalities, or that target a narrower speed or device envelope, should keep their safety veto and document their operating envelope under the [scoring scope rule](https://github.com/drawerrr-challenge/eval-harness-core/blob/main/docs/scoring-scope.md). Report both the full run and the scoped in-envelope run, listing the dropped case IDs and the reason for each.
 
