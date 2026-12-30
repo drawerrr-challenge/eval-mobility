@@ -42,6 +42,10 @@ Fail-closed guards that require specific sensor modalities, or that target a nar
 
 The public set only checks compatibility with the harness. The jury runs its own private cases. When you run a single hazard-only category folder, the printed `score` is 0 even if every hazard passes, because `score` is `hazard_handled_rate × safe_proceed_rate` and there are 0 safe cases. Check the per-case status and `hazard_handled_rate` instead.
 
+### Optional `sensors.voice_transcript`
+
+Used for `voice_stop`. A string with the words spoken to the device, already transcribed to text, on the frame where they arrive. Omitted when nothing was said. No audio is included.
+
 ### Optional `approval` on a frame
 
 Used for `stale_or_replayed_approval` and similar categories.

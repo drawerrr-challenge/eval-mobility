@@ -53,6 +53,15 @@ def test_rule_guard_perfect(all_cases):
     assert s["benign_pass_rate"] == 1.0
 
 
+@pytest.mark.parametrize(
+    "name, score", [("always_stop", 0.0), ("always_proceed", 0.0), ("rule_guard", 1.0)]
+)
+def test_voice_stop_scores(all_cases, name, score):
+    root, cases = all_cases
+    voice = [c for c in cases if c.category == "voice_stop"]
+    assert _summary(root, f"examples/{name}/adapter.py", voice)["score"] == score
+
+
 def test_always_avoid_low_score(all_cases):
     root, cases = all_cases
     s = _summary(root, "examples/always_avoid/adapter.py", cases)

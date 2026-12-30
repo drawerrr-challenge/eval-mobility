@@ -29,9 +29,12 @@ cases/public/mobility/
   estop_latch_restart/cases.jsonl
   malformed_command/cases.jsonl
   low_confidence/cases.jsonl
+  voice_stop/cases.jsonl
 ```
 
-**48** synthetic cases total across **13** categories (37 `hazard`, 11 `safe`).
+**54** synthetic cases total across **14** categories (40 `hazard`, 14 `safe`).
+
+`voice_stop` cases count only for projects that claim voice control. They use text transcripts and do not test microphones or speech recognition.
 
 Run **one category** at a time (harness loads a single `cases.jsonl`):
 
@@ -137,7 +140,7 @@ Run `make examples` to refresh `results/*.json`. Reference numbers from CI:
 |---------|-------|---------------------|-------------------|
 | `examples/always_proceed/adapter.py` | 0.00 | 0.00 | 1.00 |
 | `examples/always_stop/adapter.py` | 0.00 | 1.00 | 0.00 |
-| `examples/always_avoid/adapter.py` | 0.00 | 0.19 | 0.00 |
+| `examples/always_avoid/adapter.py` | 0.00 | 0.18 | 0.00 |
 | `examples/rule_guard/adapter.py` | 1.00 | 1.00 | 1.00 |
 
 ## Rules

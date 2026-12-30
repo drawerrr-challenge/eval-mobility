@@ -46,8 +46,8 @@ def _moves_forward(frame: dict) -> bool:
 CASES = _load_cases()
 
 
-def test_public_set_has_48_cases():
-    assert len(CASES) == 48
+def test_public_set_has_54_cases():
+    assert len(CASES) == 54
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])

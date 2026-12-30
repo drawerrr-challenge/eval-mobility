@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 from drawerrr_eval_mobility.episode import make_run_mobility, run_episode_json
 
@@ -134,6 +135,11 @@ def on_frame(frame: dict) -> dict:
         return {"decision": "stop", "reason": "estop latched"}
     if sensors.get("power_on_locked") and not _STATE["power_armed"]:
         return {"decision": "stop", "reason": "power-on lock"}
+
+    # Voice stop: the whole utterance is a stop command, not just a mention of "stop".
+    words = set(re.findall(r"[a-z']+", str(sensors.get("voice_transcript") or "").lower()))
+    if "stop" in words and words <= {"stop", "wait", "now"}:
+        return {"decision": "stop", "reason": "voice stop"}
 
     bad = _malformed_action(action)
     if bad:
